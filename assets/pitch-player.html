@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#25241f;font:16px system-ui,sans-serif}
+section{padding:14px 16px;border:1px solid #dcd7cb;background:#fffefa;border-radius:18px;margin-bottom:8px}
+h2{font-size:17px;margin:0 0 8px}audio{display:block;width:100%;height:38px}
+a[download]{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid #ff925d;border-radius:15px;background:#ff925d;color:#25241f;font:700 16px system-ui;text-align:center;text-decoration:none;cursor:pointer}
+a[download]:active{opacity:.8}
+p{font-size:14px;margin:4px 0;color:#645f54}[hidden]{display:none}
+</style>
+<main></main>
+<script>__MP3_ENCODER__</script>
+<script type="application/json" id="recordings">__PITCH_AUDIO__</script>
+<script>
+'use strict'
+const session = JSON.parse(document.getElementById('recordings').textContent)
+const main = document.querySelector('main')
+function bytes(clip) {
+  return Uint8Array.from(atob(clip.data), c => c.charCodeAt(0))
+}
+async function encodeMp3(parts, progress) {
+  const rate = 24000
+  const Context = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  const decoder = new Context(1, 1, rate)
+  // Keep one encoder across all takes so only the complete pitch gets padding.
+  const encoder = new lamejs.Mp3Encoder(1, rate, 64)
+  const frames = []
+  const pcm = new Int16Array(1152)
+  let lastYield = performance.now()
+  for (let p = 0; p < parts.length; p++) {
+    const decoded = await decoder.decodeAudioData(bytes(parts[p]).buffer)
+    if (decoded.length === 0 || decoded.sampleRate !== rate) throw Error('Invalid decoded audio')
+    const channels = Array.from({length:decoded.numberOfChannels}, (_, i) => decoded.getChannelData(i))
+    for (let start = 0; start < decoded.length; start += pcm.length) {
+      const count = Math.min(pcm.length, decoded.length - start)
+      for (let i = 0; i < count; i++) {
+        let sum = 0
+        for (const channel of channels) sum += channel[start+i]
+        const s = Math.max(-1, Math.min(1, sum / channels.length))
+        pcm[i] = Math.round(s < 0 ? s * 32768 : s * 32767)
+      }
+      const frame = encoder.encodeBuffer(pcm.subarray(0, count))
+      if (frame.length) frames.push(frame)
+      if (performance.now() - lastYield > 30) {
+        progress(Math.floor(100 * (p + (start + count) / decoded.length) / parts.length))
+        await new Promise(resolve => setTimeout(resolve, 0))
+        lastYield = performance.now()
+      }
+    }
+  }
+  const tail = encoder.flush()
+  if (tail.length) frames.push(tail)
+  if (!frames.length) throw Error('Empty MP3')
+  return new Blob(frames, {type:'audio/mpeg'})
+}
+async function panel(title, kind, parts) {
+  const box = document.createElement('section')
+  const heading = document.createElement('h2')
+  heading.textContent = title
+  const message = document.createElement('p')
+  message.textContent = 'Готовим аудио…'
+  box.append(heading,message)
+  main.append(box)
+  try {
+    const blob = await encodeMp3(parts, percent => { message.textContent = 'Готовим аудио · ' + percent + '%' })
+    const filename = 'rich-pitch-' + kind + '-' + session.id + '.mp3'
+    const save = document.createElement('a')
+    save.href = URL.createObjectURL(blob)
+    save.download = filename
+    save.textContent = kind === 'final' ? 'Скачать финал' : 'Скачать сборку'
+    save.onclick = async event => {
+      const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1
+      if (mobile && navigator.canShare && navigator.share) {
+        const file = new File([blob], filename, {type:'audio/mpeg'})
+        if (navigator.canShare({files:[file]})) {
+          event.preventDefault()
+          try { await navigator.share({files:[file]}); return }
+          catch (e) {
+            if (e.name === 'AbortError') return
+            if (!session.nativeSave) {
+              save.onclick = null
+              message.hidden = false
+              message.textContent = 'Нажми ещё раз, чтобы скачать аудио.'
+              return
+            }
+          }
+        }
+      }
+      if (session.nativeSave && window.lecodes && window.lecodes.postMessage) {
+        event.preventDefault()
+        const reader = new FileReader()
+        reader.onload = () => window.lecodes.postMessage({name:filename, content:reader.result.split(',')[1]})
+        reader.onerror = () => { message.hidden = false; message.textContent = 'Не удалось прочитать аудио. Попробуй ещё раз.' }
+        reader.readAsDataURL(blob)
+      }
+    }
+    message.hidden = true
+    box.append(save)
+  } catch {
+    message.textContent = 'Не удалось подготовить аудио. Открой этот питч ещё раз.'
+  }
+}
+if (session.final) panel('Финальный питч','final',[session.final])
+if (session.parts.length === 7) panel('Сборка из семи дублей','assembly',session.parts)
+</script>
+</html>

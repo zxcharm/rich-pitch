@@ -1,0 +1,19 @@
+# Local dependencies and build output
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Local credentials and platform settings
+.env
+.env.*
+!.env.example
+.lecodes/
+
+# Editor and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

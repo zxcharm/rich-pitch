@@ -1,0 +1,8 @@
+{
+  "plugins": {
+    "browser": "*",
+    "audio-recorder": "*",
+    "speech": "*"
+  },
+  "web": { "title": "Rich Pitch · Мой питч" }
+}
