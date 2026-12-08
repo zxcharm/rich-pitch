@@ -10,7 +10,6 @@
   <img src="assets/my-pitch.webp" alt="Мой питч — этапы репетиции с таймкодами" width="170" />
   <img src="assets/preparation.webp" alt="Подготовка — длительность, план и суфлёр" width="170" />
   <img src="assets/training.webp" alt="Тренировка — дикция, советы и разбор слов" width="170" />
-  <img src="assets/tongue-twisters.webp" alt="Скороговорки — выбор упражнения для дикции" width="170" />
 </p>
 
 ## Зачем нужен
