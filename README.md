@@ -1,12 +1,17 @@
-<p align="center">
-  <img src="assets/rich-pitch-logo.png" alt="Логотип Rich Pitch" width="88" />
-</p>
-
 # Rich Pitch
 
 Тренажёр коротких выступлений для команд хакатонов и студентов. Запишите два варианта одной фразы, сравните их на слух и соберите питч из выбранных дублей.
 
 **[Открыть Rich Pitch в LeStore](https://store.le.codes/ru/uad84e5f309/rich-pitch)**
+
+## Скриншоты
+
+<p align="center">
+  <img src="assets/my-pitch.webp" alt="Мой питч — этапы репетиции с таймкодами" width="170" />
+  <img src="assets/preparation.webp" alt="Подготовка — длительность, план и суфлёр" width="170" />
+  <img src="assets/training.webp" alt="Тренировка — дикция, советы и разбор слов" width="170" />
+  <img src="assets/tongue-twisters.webp" alt="Скороговорки — выбор упражнения для дикции" width="170" />
+</p>
 
 ## Зачем нужен
 
